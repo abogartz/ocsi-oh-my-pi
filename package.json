@@ -4,7 +4,10 @@
   "type": "module",
   "description": "External oh-my-pi adapter for opencode-self-improvement",
   "license": "MIT",
-  "repository": "github:abogartz/ocsi-oh-my-pi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abogartz/ocsi-oh-my-pi.git"
+  },
   "keywords": [
     "oh-my-pi-package",
     "omp-extension",
