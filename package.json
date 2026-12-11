@@ -1,6 +1,6 @@
 {
   "name": "ocsi-oh-my-pi",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "type": "module",
   "description": "External oh-my-pi adapter for opencode-self-improvement",
   "license": "MIT",
