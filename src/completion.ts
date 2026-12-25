@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { CaptureGenerateOptions } from "opencode-self-improvement/host";
 import type { SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import type { OmpCaptureBinding } from "./capture.ts";
+import { type CaptureOptions, captureRequest } from "./capture-options.ts";
 import { completionFailure, providerRequest } from "./completion-error.ts";
 import type { OmpContext } from "./context.ts";
 
@@ -45,6 +46,7 @@ export function bindCompletion(
   ctx: OmpContext,
   messages: readonly unknown[],
   configuredModel?: unknown,
+  captureOptions?: CaptureOptions,
 ): OmpCaptureBinding | undefined {
   const registry = ctx.modelRegistry;
   if (!registry) return;
@@ -64,6 +66,10 @@ export function bindCompletion(
   }
   if (!selected) return;
   const model = structuredClone(selected);
+  const fields =
+    configuredModel === undefined
+      ? captureOptions?.get(`${model.provider}/${model.id}`)
+      : undefined;
   let apiKey: ReturnType<typeof registry.resolver>;
   try {
     apiKey = registry.resolver(model, ctx.sessionManager.getSessionId());
@@ -77,9 +83,14 @@ export function bindCompletion(
       // The extension loader resolves this to the running host's SDK instance.
       const { completeSimple } = await import("@oh-my-pi/pi-ai");
       signal.throwIfAborted();
+      const request = captureRequest(
+        model,
+        fields,
+        toOmpCaptureSampling(options),
+      );
       const answer = await providerRequest(() =>
         completeSimple(
-          model,
+          request.model,
           {
             messages: [
               { role: "user", content: prompt, timestamp: Date.now() },
@@ -90,7 +101,7 @@ export function bindCompletion(
             apiKey,
             signal,
             sessionId: `memory-capture:${randomUUID()}`,
-            ...toOmpCaptureSampling(options),
+            ...request.sampling,
           },
         ),
       );

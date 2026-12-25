@@ -20,6 +20,7 @@ import {
 import { ohMyPiCapabilities } from "./capabilities.ts";
 import { createOhMyPiCapture, type OmpCaptureBinding } from "./capture.ts";
 import { bindCompletion } from "./completion.ts";
+import { parseCaptureOptions } from "./capture-options.ts";
 import { memoryOptions } from "./config.ts";
 import type {
   OmpAPI,
@@ -45,6 +46,7 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
   return async function ohMyPiMemory(pi: OmpAPI<C>): Promise<void> {
     assertAdapterApiVersion(REQUIRED_API_VERSION);
     const options = memoryOptions(config.options);
+    const captureOptions = parseCaptureOptions(options.captureOptions);
     let lifetime: CaptureLifetime | undefined;
     let captureUnavailable = false;
     // One string for every surface that names this decision: the console
@@ -211,6 +213,7 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                           ctx,
                           event.messages,
                           options.captureModel,
+                          captureOptions,
                         )
                     : undefined;
                 if (
@@ -316,7 +319,12 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                   ];
                   const binding = config.capture
                     ? config.capture(ctx)
-                    : bindCompletion(ctx, messages, options.captureModel);
+                    : bindCompletion(
+                        ctx,
+                        messages,
+                        options.captureModel,
+                        captureOptions,
+                      );
                   if (
                     binding &&
                     (ctx.mode === "print" || ctx.mode === "json") &&

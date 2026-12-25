@@ -1,5 +1,7 @@
 # Development notes
 
+For capture sampling changes, run the [Bun wire test](CAPTURE-OPTIONS.md#working-on-the-plugin) alongside `npm test`.
+
 Notes for anyone working on this adapter: what was verified, when, and which
 pins the code depends on.
 

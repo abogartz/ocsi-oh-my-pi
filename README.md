@@ -65,7 +65,7 @@ Set `OMP_MEMORY_CONFIG` to an absolute JSON file path to use a different
 location. To retain turn-end capture but disable capture during compaction,
 set `"captureOnCompact": false`. Option types are validated at startup; see
 the engine's
-[shared options reference](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/options.md).
+[shared options reference](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/options.md) and the [per-model capture sampling guide](https://github.com/abogartz/ocsi-oh-my-pi/blob/main/CAPTURE-OPTIONS.md).
 
 ## Limits and removal
 
