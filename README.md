@@ -42,12 +42,12 @@ does not copy or migrate one.
 
 ## Verify it
 
-Run `/memory-report` to check status and per-harness statistics (`/memory`
-belongs to oh-my-pi's built-in memory backend). `/repo-init` derives
-build/test command memories. Have the session read a project file, save a
-verified fact with `memory_remember`, and recall it in a fresh session with
-`memory_recall`. Capture is selective — cooldowns, duplicate facts, and the
-write gates can produce no new memory.
+Run `/memory-report` for status and per-host statistics. New reports stay in
+the local session, outside model context. The built-in `/memory` is separate.
+Use `/repo-init` to record build and test commands. Have the session read a
+project file and save a verified fact with `memory_remember`. Recall it in a
+fresh session with `memory_recall`. Automatic capture may skip writes due to
+cooldowns, duplicates or write gates.
 
 ## Configure or disable auto-capture
 

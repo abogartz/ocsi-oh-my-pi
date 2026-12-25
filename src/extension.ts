@@ -415,7 +415,16 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                 ),
               );
               pi.sendMessage?.(
-                { customType: name, content: result.content, display: true },
+                {
+                  customType: name,
+                  content: result.content,
+                  display: true,
+                  // triggerTurn only controls immediate generation. This flag
+                  // also keeps the saved report out of later turns and compaction.
+                  ...(name === "memory-report"
+                    ? { excludeFromContext: true }
+                    : {}),
+                },
                 { triggerTurn: false },
               );
             },
