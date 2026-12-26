@@ -3,6 +3,45 @@
 Notes for anyone working on this adapter: what was verified, when, and which
 pins the code depends on.
 
+## Working on the plugin
+
+With oh-my-pi installed, run these commands from the checkout.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+omp plugin install .
+omp plugin list
+```
+
+For a different working directory, pass the checkout's absolute path instead
+of `.`. oh-my-pi treats local-directory installation as a link, so retain it.
+To try a packed installation, run `npm pack` in the checkout. Create a
+separate directory with a `package.json` containing `{"private": true}`.
+From that directory, substitute the path to your tarball and run
+
+```sh
+npm install --ignore-scripts "<path-to-the-tarball-from-npm-pack>"
+omp plugin install ./node_modules/ocsi-oh-my-pi
+omp plugin list
+```
+
+Keep the installation directory. oh-my-pi links to the package inside it.
+
+Host SDKs are development dependencies and peer requirements, not shipped
+runtime dependencies. The engine-side contract this adapter implements is
+documented in the engine repository's
+[adapter API guide](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/adapter-api.md).
+
+## Adapter history
+
+Extracted from the engine repository on 2026-12-09, where it shipped bundled
+as `opencode-self-improvement`'s `./oh-my-pi` entry point from version 0.40.0.
+This package is the maintained oh-my-pi adapter from that version onward.
+Upstream Pi is served by ocsi-pi; dsh is served by
+[ocsi-dsh](https://github.com/abogartz/ocsi-dsh).
+
 ## Release flow verification: 2026-12-09
 
 The first fully automated release ran end to end on this date, proving the
@@ -28,22 +67,22 @@ during setup); it is not the `latest` dist-tag and does not affect installs.
 
 ## Package load verification: 2026-12-09
 
-The published package was installed from the npm registry into a scratch
-project (`npm install ocsi-oh-my-pi@0.0.2`, which resolves the pinned engine
-`opencode-self-improvement@0.55.23`) and loaded through a minimal oh-my-pi API
-stub with a hermetic store (`OPENCODE_MEMORY_DIR`). All 14 memory tools and 2
+The scratch project used `npm install ocsi-oh-my-pi@0.0.2` from the npm registry.
+That release pinned engine 0.49.2. The package loaded through a minimal
+oh-my-pi API stub with a hermetic store (`OPENCODE_MEMORY_DIR`). All 14 memory tools and 2
 commands registered; one `memory_remember` write passed the 4-gate write
 pipeline and persisted; one `memory_recall` returned the row.
 
-The real-harness install (`omp plugin install ocsi-oh-my-pi`) is deferred to
-cutover: the working machine's oh-my-pi currently loads the pre-extraction
-plugin (`opencode-self-improvement@0.55.23`), and installing both at once
-would double-register the memory tools. The swap happens when the core
-removal PR lands.
+## Registry install verification on 2026-12-24
+
+On Windows, the README command installed adapter 0.0.30 with engine 0.55.1
+in a fresh home. After restart, oh-my-pi offered all 14 memory tools, including
+`memory_recall`, to a scripted provider. See the
+[verification in core PR #820](https://github.com/abogartz/opencode-self-improvement/pull/820).
 
 ## Pins
 
-Engine: `opencode-self-improvement@0.55.23` (exact pin). Adapter API version
+Engine: exact pin in `package.json`. Adapter API version
 `0.1.0`, asserted at load via `assertAdapterApiVersion`. oh-my-pi peers:
 `@oh-my-pi/pi-ai@19.2.1`, `@oh-my-pi/pi-coding-agent@19.2.1`. Node floor
 22.19.0 (the `node:sqlite` store lock); CI and the release workflow run Node
