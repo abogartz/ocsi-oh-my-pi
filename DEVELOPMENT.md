@@ -41,10 +41,25 @@ plugin (`opencode-self-improvement@0.59.37`), and installing both at once
 would double-register the memory tools. The swap happens when the core
 removal PR lands.
 
+## Packed adapter verification on 2026-12-30
+
+Loaded the npm tarball's extension with `-e` in isolated oh-my-pi RPC sessions
+on 19.2.1, 19.6.1 and 19.9.0. The runs used Bun 1.4.4.
+The adapter installation contained neither host SDK.
+
+On oh-my-pi 19.2.1 and 19.9.0, we also ran `omp plugin install` with the
+local package directory and repeated the checks without `-e`. The hosts
+loaded the adapter from their isolated profiles on restart.
+
+With a scripted local provider, all 14 tools registered, later sessions
+recalled explicit saves, and automatic capture worked both during a
+session and at compaction.
+
 ## Pins
 
 Engine: `opencode-self-improvement@0.59.37` (exact pin). Adapter API version
 `0.1.0`, asserted at load via `assertAdapterApiVersion`. oh-my-pi peers:
-`@oh-my-pi/pi-ai@19.2.1`, `@oh-my-pi/pi-coding-agent@19.2.1`. Node floor
-22.19.0 (the `node:sqlite` store lock); CI and the release workflow run Node
-24.15.0.
+`@oh-my-pi/pi-ai` and `@oh-my-pi/pi-coding-agent` both use `>=19.2.1 <20.0.0`.
+The host supplies these optional peers. Development and CI use 19.9.0
+for both packages and `@oh-my-pi/pi-catalog`. The Node scripts require
+Node 22.19.0 or later. CI and the release workflow run Node 24.15.0.

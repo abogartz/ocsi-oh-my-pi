@@ -14,7 +14,8 @@ This package is the maintained oh-my-pi adapter from that version onward.
 Upstream Pi is served by ocsi-pi; dsh is served by
 [ocsi-dsh](https://github.com/abogartz/ocsi-dsh).
 
-Tested with **oh-my-pi 19.2.1**. The package pins the engine it was built
+Use **oh-my-pi 19.2.1 or later in the 19.x series**.
+The package pins the engine it was built
 against (`opencode-self-improvement@0.59.37`) and declares that pin as a runtime
 dependency, so installs do not silently pick up an incompatible engine.
 
@@ -30,8 +31,8 @@ Then restart oh-my-pi. Release and load-test records are in
 **Auto-capture is enabled by default in interactive/RPC sessions.** It makes an
 additional call to your selected model using conversation text after a
 best-effort credential scrub; thinking blocks and raw tool results are excluded.
-In print/JSON mode the default request deadline does not fit oh-my-pi 19.2.1,
-so those runs record a refusal before generation.
+In print/JSON mode the default request deadline exceeds the host's shutdown
+allowance, so those runs record a refusal before generation.
 
 ## Share an existing OpenCode store
 
@@ -98,7 +99,8 @@ For a packed installation that does not depend on a source checkout, run
 `npm install --ignore-scripts /absolute/path/ocsi-oh-my-pi-<version>.tgz`
 there, then `omp plugin install` that directory's path.
 
-Host SDKs are development dependencies and peer requirements, not shipped
-runtime dependencies. The engine-side contract this adapter implements is
+The running host supplies the SDKs. Declaring them as optional peers lets
+the plugin installer skip downloading another copy of oh-my-pi.
+The engine-side contract this adapter implements is
 documented in the engine repository's
 [adapter API guide](https://github.com/abogartz/opencode-self-improvement/blob/main/docs/reference/adapter-api.md).

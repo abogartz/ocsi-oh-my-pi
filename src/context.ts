@@ -1,4 +1,4 @@
-// Structural subset of oh-my-pi 19.2.1. Keep its SDK out of OpenCode installs.
+// Structural subset of the oh-my-pi SDK. Keep its imports type-only.
 import type { Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 
 export interface OmpContext {

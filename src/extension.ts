@@ -1,8 +1,5 @@
-// Developed and integration-tested against oh-my-pi 19.2.1 with Bun 1.4.4.
-// The matching pi-coding-agent, pi-ai and pi-catalog releases are pinned in
-// integration/oh-my-pi/package.json and its lockfile. Re-run test:oh-my-pi
-// when changing that baseline; other releases and upstream Pi require their
-// own compatibility verification.
+// package.json pins matching SDKs for development. The running oh-my-pi
+// host supplies the optional peers, including the dispatcher used at startup.
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
 import type {
