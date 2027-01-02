@@ -15,7 +15,7 @@ Upstream Pi is served by ocsi-pi; dsh is served by
 [ocsi-dsh](https://github.com/abogartz/ocsi-dsh).
 
 Tested with **oh-my-pi 19.2.1**. The package pins the engine it was built
-against (`opencode-self-improvement@0.59.37`) and declares that pin as a runtime
+against (`opencode-self-improvement@0.59.38`) and declares that pin as a runtime
 dependency, so installs do not silently pick up an incompatible engine.
 
 ## Install
