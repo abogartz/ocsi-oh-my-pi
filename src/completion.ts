@@ -40,6 +40,9 @@ export function toOmpCaptureSampling(
   return sampling;
 }
 
+/** How the host words an error a provider sent inside an accepted response. */
+const STREAM_ERROR = /\b(?:stream error|error event|response failed)\b|^Error Code /;
+
 /** Bind routing and transcript before any asynchronous usage or model work. */
 export function bindCompletion(
   ctx: OmpContext,
@@ -77,6 +80,8 @@ export function bindCompletion(
       // The extension loader resolves this to the running host's SDK instance.
       const { completeSimple } = await import("@oh-my-pi/pi-ai");
       signal.throwIfAborted();
+      let received: number | undefined;
+      let azureStreamStarted = false;
       const answer = await providerRequest(() =>
         completeSimple(
           model,
@@ -91,6 +96,14 @@ export function bindCompletion(
             signal,
             sessionId: `memory-capture:${randomUUID()}`,
             ...toOmpCaptureSampling(options),
+            onResponse: (response) => {
+              received = response.status;
+            },
+            // Azure omits onResponse. A stream event proves it accepted the
+            // request, even if response.failed later quotes an HTTP status.
+            onSseEvent: model.api === "azure-openai-responses"
+              ? () => { azureStreamStarted = true; }
+              : undefined,
           },
         ),
       );
@@ -102,6 +115,17 @@ export function bindCompletion(
         throw completionFailure(
           answer.stopReason,
           answer.content.some((part) => part.type === "toolCall"),
+          // The host can read errorStatus out of an error message, so a status
+          // that was received wins. It reports no response for most refusals,
+          // and Ollama and Azure never report one, so skip stream errors too.
+          {
+            status:
+              received ??
+              (azureStreamStarted || STREAM_ERROR.test(answer.errorMessage ?? "")
+                ? undefined
+                : answer.errorStatus),
+            message: answer.errorMessage,
+          },
         );
       return answer.content
         .filter((part) => part.type === "text")
