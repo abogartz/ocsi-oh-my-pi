@@ -138,6 +138,37 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
       if (usage) await handlers!.usage(usage);
     }
 
+    // Fail open: a capture binding that cannot be built must not cost the turn
+    // its usage receipt or stop a compaction. Warn once per instance.
+    // A settled turn or a compaction records the evidence skip
+    // (reason=binding_unavailable) that memory_status reports.
+    let warnedAboutBinding = false;
+    function bindFor(
+      sessionID: string,
+      ctx: C,
+      messages: readonly unknown[],
+      recordSkip = true,
+    ): OmpCaptureBinding | undefined {
+      try {
+        if (config.capture) return config.capture(ctx);
+        const binding = bindCompletion(ctx, messages, options.captureModel);
+        if (binding && (ctx.mode === "print" || ctx.mode === "json"))
+          binding.requestGrantMs = lifetime?.shutdownGrantMs;
+        return binding;
+      } catch {
+        // A host exception can contain model configuration or transcript text.
+        if (!warnedAboutBinding) {
+          warnedAboutBinding = true;
+          console.warn(
+            "[opencode-self-improvement] auto-capture skipped: oh-my-pi capture model or transcript is unavailable (warned once)",
+          );
+        }
+        if (recordSkip) capture.bindingUnavailable(sessionID);
+        return undefined;
+      }
+    }
+    const cadenceOff = Number(options.captureEveryNTurns) === 0;
+
     pi.on("session_shutdown", async (_event, ctx) => {
       // Capture the history and identity before shutdown can replace host state.
       if (!closed && handlers) {
@@ -201,28 +232,29 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                 await reportUsage(sessionID, ctx);
               });
               on("agent_end", async (event, sessionID, ctx) => {
+                const settled = !event.willContinue && !event.awaitingAsyncWork;
                 const binding =
-                  !event.willContinue &&
-                  !event.awaitingAsyncWork &&
-                  options.autoCapture !== false
-                    ? config.capture
-                      ? config.capture(ctx)
-                      : bindCompletion(
-                          ctx,
-                          event.messages,
-                          options.captureModel,
-                        )
+                  options.autoCapture === false || (cadenceOff && !settled)
+                    ? undefined
+                    : bindFor(sessionID, ctx, event.messages, settled);
+                const captured =
+                  binding && settled
+                    ? capture.publish(sessionID, binding)
                     : undefined;
-                if (
-                  binding &&
-                  (ctx.mode === "print" || ctx.mode === "json") &&
-                  !config.capture
-                )
-                  binding.requestGrantMs = lifetime?.shutdownGrantMs;
-                const captured = binding
-                  ? capture.publish(sessionID, binding)
-                  : undefined;
-                await reportUsage(sessionID, ctx);
+                // The cadence pass starts inside this usage report and resolves
+                // its model and transcript from the binding in scope, so a pause
+                // that will continue needs the binding too. After the user stops
+                // a run, an empty transcript keeps the usage receipt and makes
+                // the engine skip that pass before any model call.
+                if (binding)
+                  await capture.withBinding(
+                    sessionID,
+                    stoppedByUser(event.messages)
+                      ? { ...binding, messages: [] }
+                      : binding,
+                    () => reportUsage(sessionID, ctx),
+                  );
+                else await reportUsage(sessionID, ctx);
                 // Long-lived modes can capture in the background. Print mode
                 // joins admitted work; the core refuses requests exceeding the
                 // verified exit grant before spending any provider tokens.
@@ -314,15 +346,7 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                     ...event.preparation.messagesToSummarize,
                     ...event.preparation.turnPrefixMessages,
                   ];
-                  const binding = config.capture
-                    ? config.capture(ctx)
-                    : bindCompletion(ctx, messages, options.captureModel);
-                  if (
-                    binding &&
-                    (ctx.mode === "print" || ctx.mode === "json") &&
-                    !config.capture
-                  )
-                    binding.requestGrantMs = lifetime?.shutdownGrantMs;
+                  const binding = bindFor(sessionID, ctx, messages);
                   if (binding)
                     compactions.set(sessionID, {
                       binding,
@@ -433,6 +457,13 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
       initialized.resolve();
     }
   };
+}
+
+function stoppedByUser(messages: readonly unknown[]): boolean {
+  const last = messages.findLast(
+    (message) => (message as { role?: unknown }).role === "assistant",
+  );
+  return (last as { stopReason?: unknown } | undefined)?.stopReason === "aborted";
 }
 
 /** Normal host entry point, including capture through the host's model SDK. */
