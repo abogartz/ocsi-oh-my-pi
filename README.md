@@ -49,6 +49,18 @@ verified fact with `memory_remember`, and recall it in a fresh session with
 `memory_recall`. Capture is selective — cooldowns, duplicate facts, and the
 write gates can produce no new memory.
 
+### Reading a DOCX on Windows
+
+`C:/repo/src/report.docx:2-9` reads lines 2 through 9 of the converted
+document. If the DOCX contains a ZIP entry named `1`, the compound selector
+`C:/repo/src/report.docx:1:2,:9` reads lines 2 and 9 of that entry.
+
+With the [Windows range lookup change](https://github.com/abogartz/ocsi-oh-my-pi/pull/199),
+the second read can also return memory linked to the whole document and
+count it as delivered. To avoid that lookup, extract entry `1` to a new
+file named `src/member-1.txt` and read `C:/repo/src/member-1.txt:2,9`.
+See [issue #202](https://github.com/abogartz/ocsi-oh-my-pi/issues/202).
+
 ## Configure or disable auto-capture
 
 Create `oh-my-pi.json` in the memory directory and restart oh-my-pi after
