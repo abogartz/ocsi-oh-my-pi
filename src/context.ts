@@ -94,7 +94,12 @@ export interface OmpAPI<C extends OmpContext = OmpContext> {
     },
   ): void;
   sendMessage?(
-    message: { customType: string; content: string; display: boolean },
+    message: {
+      customType: string;
+      content: string;
+      display: boolean;
+      excludeFromContext?: boolean;
+    },
     options?: { triggerTurn?: boolean },
   ): void;
   registerTool(tool: OmpTool<C>): void;
