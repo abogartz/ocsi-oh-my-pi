@@ -28,7 +28,12 @@ import type {
   OmpEventResult,
   OmpEvents,
 } from "./context.ts";
-import { appendPull, observedToolResults, textContent } from "./delivery.ts";
+import {
+  appendPull,
+  observedToolResults,
+  readArgs,
+  textContent,
+} from "./delivery.ts";
 import { ohMyPiCaptureLifetime } from "./lifetime.ts";
 import { sessionUsage } from "./usage.ts";
 
@@ -292,7 +297,10 @@ export function createOhMyPiMemory<C extends OmpContext = OmpContext>(
                   sessionID,
                   callID: event.toolCallId,
                   tool: event.toolName,
-                  args: event.input,
+                  args:
+                    event.toolName === "read"
+                      ? readArgs(event.input, metadata)
+                      : event.input,
                   text,
                   metadata,
                   appendResult: (after) => {
