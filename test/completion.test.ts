@@ -1,6 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { bindCompletion } from "../src/completion.ts";
+import { parseCaptureOptions } from "../src/capture-options.ts";
 
 // Stub the SDK's completion entry so the binding's dynamic import resolves to
 // a recorder instead of the wire. This isolates the adapter's contract: the
@@ -70,4 +71,46 @@ test("an effort-only knob sets reasoning and nothing else", async () => {
   assert.equal(captured?.reasoning, "high");
   assert.equal(captured && "temperature" in captured, false);
   assert.equal(captured && "disableReasoning" in captured, false);
+});
+
+test("captureOptions follow the bound model and leave protected options alone", async () => {
+  const entries = parseCaptureOptions({
+    "openai/gpt-test": {
+      temperature: 0.8,
+      top_p: 0.6,
+      apiKey: "unsafe",
+      sessionId: "unsafe",
+      signal: false,
+      model: "unsafe",
+      messages: [],
+      tools: [],
+      onPayload: true,
+    },
+    "openai/vendor/other": { temperature: 0.2 },
+  });
+  const ctx = fakeContext();
+  const first = bindCompletion(ctx, [], undefined, entries)!;
+  ctx.model.id = "vendor/other";
+  const second = bindCompletion(ctx, [], undefined, entries)!;
+  const signal = new AbortController().signal;
+  await first.generateText("p", signal, { temp: 0 });
+  assert.equal(captured?.temperature, 0);
+  assert.equal(captured?.topP, 0.6);
+  assert.equal(captured?.signal, signal);
+  assert.equal(captured?.apiKey, "test-key");
+  assert.match(String(captured?.sessionId), /^memory-capture:/);
+  for (const key of ["model", "messages", "tools", "onPayload"])
+    assert.ok(!Object.hasOwn(captured!, key));
+  await second.generateText("p", signal);
+  assert.equal(captured?.temperature, 0.2);
+  assert.equal(captured?.topP, undefined);
+  ctx.model.provider = "other";
+  await bindCompletion(ctx, [], undefined, entries)!.generateText("p", signal);
+  assert.equal(captured?.temperature, undefined);
+  ctx.model.provider = "openai";
+  await bindCompletion(ctx, [], "openai/vendor/other", entries)!.generateText(
+    "p",
+    signal,
+  );
+  assert.equal(captured?.temperature, undefined);
 });

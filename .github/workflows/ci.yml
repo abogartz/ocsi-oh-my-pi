@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The pinned SDK imports Bun APIs. Send real requests only to loopback.
+      - run: npm exec --yes --package=bun@1.4.4 -- bun test ./test/wire-sampling.ts
       # The engine's bun:test oh-my-pi suite (test/host/oh-my-pi.test.ts, integration/oh-my-pi/)
       # migrates here in a later phase. A windows leg is still to come; typecheck
       # is OS- and runtime-agnostic, so a single ubuntu leg is enough until
